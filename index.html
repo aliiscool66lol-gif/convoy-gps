@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0f11" />
+  <title>Convoy GPS</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+
+  <style>
+    :root {
+      --bg: #0f0f11;
+      --card: #1c1c1e;
+      --card-2: #2c2c2e;
+      --text: #f5f5f7;
+      --muted: #a1a1a6;
+      --border: #38383a;
+      --accent: #0a84ff;
+      --success: #30d158;
+      --warning: #ffd60a;
+      --danger: #ff453a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .page {
+      min-height: 100dvh;
+      padding: 10px;
+      padding-left: max(10px, env(safe-area-inset-left));
+      padding-right: max(10px, env(safe-area-inset-right));
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--warning);
+      display: inline-block;
+    }
+
+    .status-dot.online {
+      background: var(--success);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    button {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 11px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    button.success {
+      background: var(--success);
+      color: #000000;
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    button.small {
+      padding: 6px 9px;
+      font-size: 12px;
+    }
+
+    input {
+      font-size: 16px;
+      color: var(--text);
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    /* Group Status Strip */
+    .group-strip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .group-info {
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .group-info strong {
+      font-size: 13px;
+      color: var(--success);
+    }
+
+    /* Drawer Panels (Friends / Group) */
+    .drawer {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer.open {
+      display: flex;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .code-pill {
+      background: var(--card-2);
+      border: 1px dashed var(--accent);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      flex: 1;
+      text-align: center;
+    }
+
+    .list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .member-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-2);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    /* Group Destination Alert Banner */
+    #group-dest-alert {
+      display: none;
+      background: #14361d;
+      border: 2px solid var(--success);
+      border-radius: 12px;
+      padding: 10px 12px;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #group-dest-alert .alert-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--success);
+    }
+
+    #group-dest-alert .alert-sub {
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    /* Big GPS Map */
+    .map-wrap {
+      position: relative;
+      width: 100%;
+      height: 76dvh;
+      min-height: 450px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .map-wrap.fullscreen-map {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 2000;
+      border-radius: 0;
+      border: none;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    .leaflet-tile-pane {
+      filter: brightness(0.82) contrast(1.1) saturate(0.9);
+    }
+
+    /* Top-Right Search Inside Map */
+    .map-search-box {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 860;
+      width: min(300px, calc(100% - 20px));
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 5px;
+      background: var(--card);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    #search-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+    }
+
+    #search-input:focus {
+      outline: none;
+    }
+
+    #results-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: none;
+      max-height: 200px;
+      overflow-y: auto;
+      background: var(--card);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    #results-list li {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    #results-list li:last-child {
+      border-bottom: none;
+    }
+
+    /* Location Confirmation Overlay */
+    #confirm-banner {
+      display: none;
+      position: absolute;
+      top: 64px;
+      left: 10px;
+      right: 10px;
+      z-index: 850;
+      background: var(--card);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .confirm-q {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .confirm-addr {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .map-fab-stack {
+      position: absolute;
+      right: 10px;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: 800;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .map-fab {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+      padding: 9px 11px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    #route-bar {
+      display: none;
+      position: absolute;
+      left: 10px;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: 800;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      max-width: 62%;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .car-marker {
+      background: transparent;
+      border: none;
+    }
+
+    .car-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, -50%);
+    }
+
+    .car-name-tag {
+      background: rgba(15, 15, 17, 0.88);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      margin-bottom: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- Top Header -->
+    <div class="top-bar">
+      <h1><span class="status-dot" id="conn-dot"></span> Convoy GPS</h1>
+      <div class="top-actions">
+        <button id="toggle-friends-btn" type="button" class="secondary small">Friends (<span id="friend-count">0</span>)</button>
+        <button id="toggle-group-btn" type="button" class="small">Group</button>
+      </div>
+    </div>
+
+    <!-- Active Group Strip -->
+    <div class="group-strip">
+      <div class="group-info" id="group-status-text">
+        Not in a group yet • Tap <strong>Group</strong> to start or join
+      </div>
+      <div class="row" id="active-group-actions" style="display:none;">
+        <button id="copy-group-btn" type="button" class="secondary small">Copy Group Code</button>
+        <button id="leave-group-btn" type="button" class="danger small">Leave</button>
+      </div>
+    </div>
+
+    <!-- Shared Group Destination Alert -->
+    <div id="group-dest-alert">
+      <div class="alert-title" id="alert-title">New Group Destination!</div>
+      <div class="alert-sub" id="alert-sub">Everyone is heading to the selected location.</div>
+      <div class="row">
+        <button id="alert-go-btn" type="button" class="success small">Route Me There</button>
+        <button id="alert-dismiss-btn" type="button" class="secondary small">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Friends Drawer -->
+    <section id="friends-drawer" class="drawer">
+      <div class="section-title">Your Profile & Friend Code</div>
+      <div class="row">
+        <input id="my-name-input" type="text" placeholder="Your Name" maxlength="16" />
+        <input id="my-color-input" type="color" value="#0a84ff" style="width:44px;height:38px;padding:2px;" />
+      </div>
+      <div class="row">
+        <div class="code-pill" id="my-friend-code">LOADING...</div>
+        <button id="copy-my-code-btn" type="button" class="secondary">Copy</button>
+      </div>
+
+      <div class="section-title">Add a Friend by Code</div>
+      <div class="row">
+        <input id="add-friend-code-input" type="text" placeholder="Paste friend's code" />
+        <input id="add-friend-name-input" type="text" placeholder="Nickname" style="max-width:110px;" />
+        <button id="add-friend-btn" type="button">Add</button>
+      </div>
+
+      <div class="section-title">Saved Friends</div>
+      <div class="list-box" id="friends-list"></div>
+    </section>
+
+    <!-- Group Convoy Drawer -->
+    <section id="group-drawer" class="drawer">
+      <div class="section-title">Start a New Group Convoy</div>
+      <div class="row">
+        <button id="start-group-btn" type="button" class="success" style="flex:1;">Start Group & Invite Friends</button>
+      </div>
+
+      <div class="section-title">Or Join a Friend's Group</div>
+      <div class="row">
+        <input id="join-group-input" type="text" placeholder="Enter Group Code (e.g. GRP-XXXX)" />
+        <button id="join-group-btn" type="button">Join</button>
+      </div>
+
+      <div class="section-title">Live Group Members</div>
+      <div class="list-box" id="group-members-list">
+        <div style="font-size:12px;color:var(--muted);">No active group members yet.</div>
+      </div>
+    </section>
+
+    <!-- Main GPS Map -->
+    <div class="map-wrap" id="map-wrap">
+      <div class="map-search-box">
+        <div class="search-row">
+          <input id="search-input" type="text" placeholder="Search group destination..." autocomplete="off" />
+          <button id="search-btn" type="button">Go</button>
+        </div>
+        <ul id="results-list"></ul>
+      </div>
+
+      <div id="confirm-banner">
+        <p class="confirm-q" id="confirm-q-text">Set this as the destination?</p>
+        <div class="confirm-addr" id="confirm-addr-text"></div>
+        <div class="row">
+          <button id="confirm-yes-btn" type="button" class="success" style="flex:1;">Yes (Tell Everyone)</button>
+          <button id="confirm-no-btn" type="button" class="danger" style="flex:1;">No</button>
+        </div>
+      </div>
+
+      <div id="map"></div>
+      <div id="route-bar"></div>
+
+      <div class="map-fab-stack">
+        <button id="fullscreen-btn" type="button" class="map-fab">Full Screen</button>
+        <button id="my-car-btn" type="button" class="map-fab">My Car</button>
+        <button id="fit-group-btn" type="button" class="map-fab">See Group</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <script>
+    const STORAGE_KEY = "convoy_gps_v1";
+
+    function randomCode(len) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    let state = {
+      myId: "CNV-" + randomCode(6),
+      myName: "Driver " + randomCode(2),
+      myColor: "#0a84ff",
+      friends: [] // { id, name }
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved) state = { ...state, ...saved };
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // Live Session State
+    let peer = null;
+    let isHost = false;
+    let groupCode = null;
+    let connections = {}; // peerId -> DataConnection
+    let members = {}; // peerId -> { id, name, color, lat, lon, heading }
+    let memberMarkers = {}; // peerId -> L.Marker
+    let myCoords = [45.4215, -75.6972];
+    let myHeading = 0;
+    let pendingLocation = null;
+    let previewPin = null;
+    let groupDestination = null; // { lat, lon, name, setBy }
+    let destMarker = null;
+    let routeLine = null;
+
+    // Map Setup
+    const map = L.map("map").setView(myCoords, 14);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+
+    function createCarIcon(name, color, heading) {
+      return L.divIcon({
+        className: "car-marker",
+        html: `
+          <div class="car-badge">
+            <div class="car-name-tag">${name}</div>
+            <svg width="34" height="34" viewBox="0 0 38 38" style="transform:rotate(${heading || 0}deg);">
+              <rect x="9" y="4" width="20" height="30" rx="6" fill="${color}" stroke="#ffffff" stroke-width="2.5"/>
+              <rect x="11.5" y="10" width="15" height="5" rx="1.5" fill="#111" opacity="0.8"/>
+              <rect x="11.5" y="24" width="15" height="4.5" rx="1.5" fill="#111" opacity="0.8"/>
+            </svg>
+          </div>
+        `,
+        iconSize: [0, 0]
+      });
+    }
+
+    const myMarker = L.marker(myCoords, {
+      icon: createCarIcon(state.myName + " (You)", state.myColor, 0)
+    }).addTo(map);
+
+    // Initialize UI Inputs
+    document.getElementById("my-name-input").value = state.myName;
+    document.getElementById("my-color-input").value = state.myColor;
+    document.getElementById("my-friend-code").textContent = state.myId;
+
+    document.getElementById("my-name-input").addEventListener("input", (e) => {
+      state.myName = e.target.value.trim() || "Driver";
+      saveState();
+      myMarker.setIcon(createCarIcon(state.myName + " (You)", state.myColor, myHeading));
+      broadcastMyLocation();
+    });
+
+    document.getElementById("my-color-input").addEventListener("input", (e) => {
+      state.myColor = e.target.value;
+      saveState();
+      myMarker.setIcon(createCarIcon(state.myName + " (You)", state.myColor, myHeading));
+      broadcastMyLocation();
+    });
+
+    document.getElementById("copy-my-code-btn").addEventListener("click", () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(state.myId);
+      alert("Copied your Friend Code: " + state.myId);
+    });
+
+    // Friends Management
+    function renderFriends() {
+      document.getElementById("friend-count").textContent = state.friends.length;
+      const box = document.getElementById("friends-list");
+      box.innerHTML = "";
+      if (!state.friends.length) {
+        box.innerHTML = `<div style="font-size:12px;color:var(--muted);">No friends added yet. Paste a friend's code above.</div>`;
+        return;
+      }
+      state.friends.forEach((f, idx) => {
+        const div = document.createElement("div");
+        div.className = "member-item";
+        div.innerHTML = `
+          <div><strong>${f.name}</strong> <span style="color:var(--muted);font-size:11px;">(${f.id})</span></div>
+          <div class="row">
+            <button type="button" class="small" data-invite="${f.id}">Invite</button>
+            <button type="button" class="danger small" data-del="${idx}">X</button>
+          </div>
+        `;
+        box.appendChild(div);
+      });
+
+      box.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.friends.splice(Number(btn.dataset.del), 1);
+          saveState();
+          renderFriends();
+        });
+      });
+
+      box.querySelectorAll("[data-invite]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!groupCode) startNewGroup();
+          sendGroupInvite(btn.dataset.invite);
+        });
+      });
+    }
+
+    renderFriends();
+
+    document.getElementById("add-friend-btn").addEventListener("click", () => {
+      const code = document.getElementById("add-friend-code-input").value.trim().toUpperCase();
+      const nick = document.getElementById("add-friend-name-input").value.trim() || code;
+      if (!code || code === state.myId) return alert("Enter a valid friend code.");
+      if (!state.friends.some((f) => f.id === code)) {
+        state.friends.push({ id: code, name: nick });
+        saveState();
+        renderFriends();
+      }
+      document.getElementById("add-friend-code-input").value = "";
+      document.getElementById("add-friend-name-input").value = "";
+    });
+
+    // PeerJS Live Mesh / Host-Relay Networking
+    function initPeer() {
+      peer = new Peer(state.myId);
+
+      peer.on("open", () => {
+        document.getElementById("conn-dot").classList.add("online");
+      });
+
+      peer.on("connection", (conn) => {
+        setupConnection(conn);
+      });
+
+      peer.on("disconnected", () => {
+        document.getElementById("conn-dot").classList.remove("online");
+        peer.reconnect();
+      });
+    }
+
+    initPeer();
+
+    function setupConnection(conn) {
+      conn.on("open", () => {
+        connections[conn.peer] = conn;
+        conn.send({
+          type: "hello",
+          member: {
+            id: state.myId,
+            name: state.myName,
+            color: state.myColor,
+            lat: myCoords[0],
+            lon: myCoords[1],
+            heading: myHeading
+          },
+          groupCode,
+          destination: groupDestination
+        });
+      });
+
+      conn.on("data", (msg) => {
+        if (!msg || !msg.type) return;
+
+        if (msg.type === "invite") {
+          const accept = confirm(`${msg.fromName} invited you to Group ${msg.groupCode}. Join now?`);
+          if (accept) joinGroupByCode(msg.groupCode);
+        }
+
+        if (msg.type === "hello" || msg.type === "loc") {
+          if (msg.member && msg.member.id !== state.myId) {
+            members[msg.member.id] = msg.member;
+            updateMemberMarker(msg.member);
+            renderGroupMembers();
+
+            // If we are host, relay this member's update to all other group peers
+            if (isHost) {
+              Object.values(connections).forEach((c) => {
+                if (c.open && c.peer !== conn.peer) {
+                  c.send({ type: "loc", member: msg.member });
+                }
+              });
+            }
+          }
+          if (msg.destination && (!groupDestination || msg.destination.ts > groupDestination.ts)) {
+            applySharedDestination(msg.destination, false);
+          }
+        }
+
+        if (msg.type === "set_dest" && msg.destination) {
+          applySharedDestination(msg.destination, true);
+          if (isHost) {
+            Object.values(connections).forEach((c) => {
+              if (c.open && c.peer !== conn.peer) c.send(msg);
+            });
+          }
+        }
+      });
+
+      conn.on("close", () => {
+        delete connections[conn.peer];
+        delete members[conn.peer];
+        if (memberMarkers[conn.peer]) {
+          map.removeLayer(memberMarkers[conn.peer]);
+          delete memberMarkers[conn.peer];
+        }
+        renderGroupMembers();
+      });
+    }
+
+    function sendGroupInvite(friendPeerId) {
+      const conn = connections[friendPeerId] || peer.connect(friendPeerId);
+      conn.on("open", () => {
+        connections[friendPeerId] = conn;
+        conn.send({
+          type: "invite",
+          groupCode: groupCode,
+          fromName: state.myName
+        });
+        alert("Group invite sent!");
+      });
+    }
+
+    function startNewGroup() {
+      isHost = true;
+      groupCode = state.myId;
+      updateGroupBanner();
+      state.friends.forEach((f) => sendGroupInvite(f.id));
+    }
+
+    function joinGroupByCode(code) {
+      const targetId = code.trim().toUpperCase();
+      if (!targetId) return;
+      isHost = targetId === state.myId;
+      groupCode = targetId;
+      updateGroupBanner();
+
+      if (!isHost) {
+        const conn = peer.connect(targetId);
+        setupConnection(conn);
+      }
+    }
+
+    function leaveGroup() {
+      Object.values(connections).forEach((c) => c.close());
+      connections = {};
+      members = {};
+      Object.values(memberMarkers).forEach((m) => map.removeLayer(m));
+      memberMarkers = {};
+      groupCode = null;
+      isHost = false;
+      updateGroupBanner();
+      renderGroupMembers();
+    }
+
+    function updateGroupBanner() {
+      const txt = document.getElementById("group-status-text");
+      const actions = document.getElementById("active-group-actions");
+      if (groupCode) {
+        txt.innerHTML = `Active Group: <strong>${groupCode}</strong>`;
+        actions.style.display = "flex";
+      } else {
+        txt.innerHTML = `Not in a group yet • Tap <strong>Group</strong> to start or join`;
+        actions.style.display = "none";
+      }
+    }
+
+    function updateMemberMarker(m) {
+      if (!memberMarkers[m.id]) {
+        memberMarkers[m.id] = L.marker([m.lat, m.lon], {
+          icon: createCarIcon(m.name, m.color || "#30d158", m.heading || 0)
+        }).addTo(map);
+      } else {
+        memberMarkers[m.id].setLatLng([m.lat, m.lon]);
+        memberMarkers[m.id].setIcon(createCarIcon(m.name, m.color || "#30d158", m.heading || 0));
+      }
+    }
+
+    function renderGroupMembers() {
+      const list = document.getElementById("group-members-list");
+      const all = [
+        { id: state.myId, name: state.myName + " (You)", color: state.myColor },
+        ...Object.values(members)
+      ];
+      list.innerHTML = all
+        .map(
+          (m) => `
+          <div class="member-item">
+            <div><span class="swatch" style="background:${m.color}"></span><strong>${m.name}</strong></div>
+            <span style="font-size:11px;color:var(--success);">Live</span>
+          </div>`
+        )
+        .join("");
+    }
+
+    function broadcastMyLocation() {
+      if (!groupCode) return;
+      const payload = {
+        type: "loc",
+        member: {
+          id: state.myId,
+          name: state.myName,
+          color: state.myColor,
+          lat: myCoords[0],
+          lon: myCoords[1],
+          heading: myHeading
+        }
+      };
+      Object.values(connections).forEach((c) => {
+        if (c.open) c.send(payload);
+      });
+    }
+
+    // Live GPS Watch
+    if (navigator.geolocation) {
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          myCoords = [pos.coords.latitude, pos.coords.longitude];
+          if (typeof pos.coords.heading === "number" && !Number.isNaN(pos.coords.heading)) {
+            myHeading = pos.coords.heading;
+          }
+          myMarker.setLatLng(myCoords);
+          myMarker.setIcon(createCarIcon(state.myName + " (You)", state.myColor, myHeading));
+          broadcastMyLocation();
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 2500, timeout: 10000 }
+      );
+    }
+
+    // Search -> Zoom & Confirm -> Broadcast Destination to Everyone in Group
+    const searchInput = document.getElementById("search-input");
+    const resultsList = document.getElementById("results-list");
+    const confirmBanner = document.getElementById("confirm-banner");
+
+    async function searchPlaces() {
+      const q = searchInput.value.trim();
+      if (!q) return;
+      resultsList.innerHTML = "<li>Searching...</li>";
+      resultsList.style.display = "block";
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`
+        );
+        const places = await res.json();
+        resultsList.innerHTML = "";
+        if (!places.length) {
+          resultsList.innerHTML = "<li>No results found.</li>";
+          return;
+        }
+        places.forEach((p) => {
+          const li = document.createElement("li");
+          li.textContent = p.display_name;
+          li.addEventListener("click", () => {
+            openConfirmOverlay(parseFloat(p.lat), parseFloat(p.lon), p.display_name);
+          });
+          resultsList.appendChild(li);
+        });
+      } catch (e) {
+        resultsList.innerHTML = "<li>Search failed.</li>";
+      }
+    }
+
+    function openConfirmOverlay(lat, lon, name) {
+      pendingLocation = { lat, lon, name };
+      resultsList.style.display = "none";
+      if (previewPin) map.removeLayer(previewPin);
+      previewPin = L.marker([lat, lon]).addTo(map);
+      map.flyTo([lat, lon], 17, { duration: 0.9 });
+
+      document.getElementById("confirm-q-text").textContent = groupCode
+        ? "Send everyone in the group to this location?"
+        : "Is this the location you want?";
+      document.getElementById("confirm-addr-text").textContent = name;
+      confirmBanner.style.display = "flex";
+    }
+
+    map.on("click", (e) => {
+      openConfirmOverlay(
+        e.latlng.lat,
+        e.latlng.lng,
+        `Pinned Spot (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`
+      );
+    });
+
+    document.getElementById("confirm-yes-btn").addEventListener("click", () => {
+      if (!pendingLocation) return;
+      const dest = {
+        ...pendingLocation,
+        setBy: state.myName,
+        ts: Date.now()
+      };
+      pendingLocation = null;
+      if (previewPin) {
+        map.removeLayer(previewPin);
+        previewPin = null;
+      }
+      confirmBanner.style.display = "none";
+
+      applySharedDestination(dest, false);
+
+      // Tell everyone in the group to go to this location
+      Object.values(connections).forEach((c) => {
+        if (c.open) c.send({ type: "set_dest", destination: dest });
+      });
+    });
+
+    document.getElementById("confirm-no-btn").addEventListener("click", () => {
+      pendingLocation = null;
+      if (previewPin) {
+        map.removeLayer(previewPin);
+        previewPin = null;
+      }
+      confirmBanner.style.display = "none";
+      map.setView(myCoords, 15);
+    });
+
+    function applySharedDestination(dest, showPopupAlert) {
+      groupDestination = dest;
+      if (destMarker) map.removeLayer(destMarker);
+      destMarker = L.marker([dest.lat, dest.lon])
+        .addTo(map)
+        .bindPopup(`Group Destination: ${dest.name}`)
+        .openPopup();
+
+      if (showPopupAlert) {
+        const alertBox = document.getElementById("group-dest-alert");
+        document.getElementById("alert-title").textContent = `${dest.setBy} set a group destination!`;
+        document.getElementById("alert-sub").textContent = dest.name;
+        alertBox.style.display = "flex";
+
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.speak(
+            new SpeechSynthesisUtterance(`${dest.setBy} set the group destination to ${dest.name.split(",")[0]}`)
+          );
+        }
+      }
+
+      drawRouteToDestination(dest);
+    }
+
+    async function drawRouteToDestination(dest) {
+      const routeBar = document.getElementById("route-bar");
+      routeBar.style.display = "block";
+      routeBar.textContent = "Routing to group destination...";
+      map.flyTo(myCoords, 16, { duration: 0.9 });
+
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${myCoords[1]},${myCoords[0]};${dest.lon},${dest.lat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.routes && data.routes.length) {
+          const r = data.routes[0];
+          const coords = r.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+          if (routeLine) map.removeLayer(routeLine);
+          routeLine = L.polyline(coords, { color: "#30d158", weight: 6 }).addTo(map);
+          const mins = Math.max(1, Math.round(r.duration / 60));
+          const km = (r.distance / 1000).toFixed(1);
+          routeBar.textContent = `To ${dest.name.split(",")[0]}: ~${mins} min (${km} km)`;
+        }
+      } catch (e) {
+        routeBar.textContent = `Destination: ${dest.name.split(",")[0]}`;
+      }
+    }
+
+    // Drawer & Map Button Listeners
+    document.getElementById("toggle-friends-btn").addEventListener("click", () => {
+      document.getElementById("group-drawer").classList.remove("open");
+      document.getElementById("friends-drawer").classList.toggle("open");
+    });
+
+    document.getElementById("toggle-group-btn").addEventListener("click", () => {
+      document.getElementById("friends-drawer").classList.remove("open");
+      document.getElementById("group-drawer").classList.toggle("open");
+    });
+
+    document.getElementById("start-group-btn").addEventListener("click", () => {
+      startNewGroup();
+      document.getElementById("group-drawer").classList.remove("open");
+    });
+
+    document.getElementById("join-group-btn").addEventListener("click", () => {
+      joinGroupByCode(document.getElementById("join-group-input").value);
+      document.getElementById("group-drawer").classList.remove("open");
+    });
+
+    document.getElementById("copy-group-btn").addEventListener("click", () => {
+      if (groupCode && navigator.clipboard) navigator.clipboard.writeText(groupCode);
+      alert("Copied Group Code: " + groupCode);
+    });
+
+    document.getElementById("leave-group-btn").addEventListener("click", leaveGroup);
+
+    document.getElementById("alert-go-btn").addEventListener("click", () => {
+      document.getElementById("group-dest-alert").style.display = "none";
+      if (groupDestination) drawRouteToDestination(groupDestination);
+    });
+
+    document.getElementById("alert-dismiss-btn").addEventListener("click", () => {
+      document.getElementById("group-dest-alert").style.display = "none";
+    });
+
+    document.getElementById("search-btn").addEventListener("click", searchPlaces);
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") searchPlaces();
+    });
+
+    document.getElementById("fullscreen-btn").addEventListener("click", (e) => {
+      const full = document.getElementById("map-wrap").classList.toggle("fullscreen-map");
+      e.target.textContent = full ? "Exit Full" : "Full Screen";
+      setTimeout(() => map.invalidateSize(), 60);
+    });
+
+    document.getElementById("my-car-btn").addEventListener("click", () => {
+      map.flyTo(myCoords, 16, { duration: 0.8 });
+    });
+
+    document.getElementById("fit-group-btn").addEventListener("click", () => {
+      const pts = [myCoords, ...Object.values(members).map((m) => [m.lat, m.lon])];
+      if (groupDestination) pts.push([groupDestination.lat, groupDestination.lon]);
+      if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [45, 45] });
+      else map.setView(myCoords, 15);
+    });
+  </script>
+</body>
+</html>
