@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f0f11" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Convoy GPS" />
   <title>Convoy GPS</title>
 
   <link
@@ -541,7 +545,7 @@
       myId: "CNV-" + randomCode(6),
       myName: "Driver " + randomCode(2),
       myColor: "#0a84ff",
-      friends: [] // { id, name }
+      friends: []
     };
 
     try {
@@ -559,14 +563,14 @@
     let peer = null;
     let isHost = false;
     let groupCode = null;
-    let connections = {}; // peerId -> DataConnection
-    let members = {}; // peerId -> { id, name, color, lat, lon, heading }
-    let memberMarkers = {}; // peerId -> L.Marker
+    let connections = {};
+    let members = {};
+    let memberMarkers = {};
     let myCoords = [45.4215, -75.6972];
     let myHeading = 0;
     let pendingLocation = null;
     let previewPin = null;
-    let groupDestination = null; // { lat, lon, name, setBy }
+    let groupDestination = null;
     let destMarker = null;
     let routeLine = null;
 
@@ -727,7 +731,6 @@
             updateMemberMarker(msg.member);
             renderGroupMembers();
 
-            // If we are host, relay this member's update to all other group peers
             if (isHost) {
               Object.values(connections).forEach((c) => {
                 if (c.open && c.peer !== conn.peer) {
@@ -953,7 +956,6 @@
 
       applySharedDestination(dest, false);
 
-      // Tell everyone in the group to go to this location
       Object.values(connections).forEach((c) => {
         if (c.open) c.send({ type: "set_dest", destination: dest });
       });
